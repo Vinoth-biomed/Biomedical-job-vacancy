@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BioMed Careers Global | 5-Min Live Job Monitor & AI Resume Matcher</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="brand">
+        <span class="logo-icon" aria-hidden="true">🧬</span>
+        <div>
+          <h1>BioMed Careers Global</h1>
+          <p class="subtitle">5-Min Live Global Job Monitor &bull; AI Resume Matcher (75% &amp; 85% Alerts)</p>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <div class="live-pill" id="liveTimerBadge" title="Automated 5-minute global scraper">
+          <span class="dot"></span>
+          <span id="countdownText">5m Auto-Sync (05:00)</span>
+        </div>
+        <button id="syncNowBtn" class="btn btn-secondary">↻ Sync 36 Sources</button>
+        <button id="openProfileBtn" class="btn btn-primary">👤 My Profile &amp; CV</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Top Live Metrics -->
+    <section class="stats-bar" aria-label="Job Portal Metrics">
+      <div class="stat-card">
+        <span class="stat-label">Today's New Jobs</span>
+        <strong id="statToday" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Fresher Roles (0–1 Yr)</span>
+        <strong id="statFreshers" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Experienced Roles (2+ Yrs)</span>
+        <strong id="statExperienced" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">&ge;75% / &ge;85% Matches</span>
+        <strong id="statHighMatch" class="stat-value highlight-score">0 / 0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Alert Email</span>
+        <strong id="statEmail" class="stat-value email-badge">vinoth502575@gmail.com</strong>
+      </div>
+    </section>
+
+    <!-- Resume Upload & Threshold Match Banner -->
+    <section class="resume-banner">
+      <div class="resume-info">
+        <h2>📄 Resume &amp; CV Match Analyzer (75% &amp; 85% Thresholds)</h2>
+        <p id="resumeStatusText">Upload your CV (.txt, .pdf, .doc, .docx) or complete your Profile to score every biomedical role automatically.</p>
+      </div>
+      <div class="resume-controls">
+        <label class="btn btn-secondary" for="quickCvInput">📤 Upload Resume / CV</label>
+        <input type="file" id="quickCvInput" accept=".txt,.pdf,.doc,.docx" class="hidden" />
+        <label class="checkbox-inline">
+          <input type="checkbox" id="notify75Check" checked /> Notify &ge; 75%
+        </label>
+        <label class="checkbox-inline">
+          <input type="checkbox" id="notify85Check" checked /> Notify &ge; 85%
+        </label>
+      </div>
+    </section>
+
+    <!-- Primary Navigation Tabs -->
+    <nav class="view-tabs" role="tablist" aria-label="Job Views">
+      <button class="tab-btn active" data-tab="today" role="tab" aria-selected="true">🆕 Today's New Jobs (<span id="tabTodayCount">0</span>)</button>
+      <button class="tab-btn" data-tab="previous" role="tab" aria-selected="false">🗂️ Previous Archive (<span id="tabPrevCount">0</span>)</button>
+      <button class="tab-btn" data-tab="applied" role="tab" aria-selected="false">✅ Applied &amp; Responses (<span id="tabAppliedCount">0</span>)</button>
+      <button class="tab-btn" data-tab="sources" role="tab" aria-selected="false">🌐 36 Monitored Sources</button>
+    </nav>
+
+    <!-- Search & Experience Level Filters -->
+    <section class="filters-panel" id="filtersPanel">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search job title, hospital, medical device company, or skill (ISO 13485, MRI, Clinical)..." />
+      </div>
+      <div class="filter-controls">
+        <select id="experienceFilter" aria-label="Experience Level">
+          <option value="ALL">All Levels (Fresher &amp; Experienced)</option>
+          <option value="FRESHER">🎓 Freshers / Entry-Level (0–1 Yr)</option>
+          <option value="EXPERIENCED">💼 Experienced (2+ Yrs)</option>
+        </select>
+        <select id="regionFilter" aria-label="Global Region">
+          <option value="ALL">All Global Regions</option>
+          <option value="India & Asia-Pacific">India &amp; Asia-Pacific</option>
+          <option value="North America">North America</option>
+          <option value="Europe">Europe</option>
+          <option value="Middle East & Africa">Middle East &amp; Africa</option>
+          <option value="Global Remote">Global Remote</option>
+        </select>
+        <select id="specialtyFilter" aria-label="Biomedical Specialty">
+          <option value="ALL">All Biomedical Specialties</option>
+          <option value="Clinical Engineering">Clinical Engineering</option>
+          <option value="Medical Devices R&D">Medical Devices R&amp;D</option>
+          <option value="Regulatory & Quality">Regulatory &amp; Quality (ISO 13485)</option>
+          <option value="Bioinformatics & Imaging">Bioinformatics &amp; Imaging</option>
+          <option value="Biomechanics & Rehab">Biomechanics &amp; Rehab</option>
+        </select>
+        <select id="matchFilter" aria-label="Resume Match Filter">
+          <option value="0">All Match Scores</option>
+          <option value="75">&ge; 75% Resume Match</option>
+          <option value="85">&ge; 85% Top Match</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Jobs Section -->
+    <section id="jobsSection" class="jobs-section">
+      <div class="section-header">
+        <h2 id="sectionHeading">Today's Newly Posted Biomedical Opportunities</h2>
+        <span id="resultsCount" class="badge">0 roles found</span>
+      </div>
+      <div id="jobList" class="job-grid"></div>
+    </section>
+
+    <!-- Sources Section -->
+    <section id="sourcesSection" class="sources-section hidden">
+      <div class="section-header">
+        <h2>36 Global Biomedical Job Boards &amp; MedTech Career Portals (5-Min Polling)</h2>
+        <span class="badge">Active Feed</span>
+      </div>
+      <div id="sourcesGrid" class="sources-grid"></div>
+    </section>
+
+    <!-- Live Monitor Log -->
+    <section class="logs-section">
+      <div class="section-header">
+        <h2>Live 5-Minute Monitor &amp; Match Notification Log</h2>
+        <button id="clearLogsBtn" class="btn btn-text">Clear Log</button>
+      </div>
+      <div id="activityLog" class="log-console" role="log" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <!-- Candidate Profile & CV Modal -->
+  <div id="profileModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <h3 id="profileModalTitle">👤 Candidate Profile, Experience &amp; Resume</h3>
+        <button id="closeProfileModalBtn" class="close-btn" aria-label="Close">&times;</button>
+      </div>
+      <form id="profileForm" class="profile-form">
+        <div class="profile-top-row">
+          <div class="avatar-box">
+            <img id="profilePhotoPreview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='48' fill='%23e5f0ff'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36' fill='%230f62fe'%3E🧬%3C/text%3E%3C/svg%3E" alt="Candidate Photo" />
+            <label class="btn btn-secondary btn-sm" for="photoInput">📷 Upload Photo</label>
+            <input type="file" id="photoInput" accept="image/*" class="hidden" />
+          </div>
+          <div class="profile-basic-grid">
+            <div>
+              <label for="profName">Full Name</label>
+              <input type="text" id="profName" value="Vinoth" required />
+            </div>
+            <div>
+              <label for="profEmail">Alert &amp; Application Email</label>
+              <input type="email" id="profEmail" value="vinoth502575@gmail.com" required />
+            </div>
+            <div>
+              <label for="profHeadline">Target Role / Headline</label>
+              <input type="text" id="profHeadline" value="Biomedical & Clinical Engineer" />
+            </div>
+            <div>
+              <label for="profExpYears">Total Experience (Years)</label>
+              <input type="number" id="profExpYears" min="0" max="40" step="0.5" value="0" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label for="profEducation">Education Details (Degree, University, Year)</label>
+            <textarea id="profEducation" rows="2" placeholder="B.E. / B.Tech in Biomedical Engineering..."></textarea>
+          </div>
+          <div>
+            <label for="profWorkHistory">Previous Work Experience (Company, Role, Duration)</label>
+            <textarea id="profWorkHistory" rows="2" placeholder="Leave blank if Fresher, or list previous hospital/MedTech roles..."></textarea>
+          </div>
+        </div>
+
+        <div>
+          <label for="profSkills">Core Biomedical Skills &amp; Certifications (comma-separated)</label>
+          <input type="text" id="profSkills" value="Biomedical Instrumentation, Medical Imaging, MRI, CT, Dialysis, Patient Monitoring, IEC 60601, ISO 13485, Calibration, Preventive Maintenance" />
+        </div>
+
+        <div class="cv-upload-box">
+          <div>
+            <strong>Attach CV / Resume File (.pdf, .doc, .docx, .txt)</strong>
+            <p id="modalCvFileName" class="muted-sm">No CV file uploaded yet.</p>
+          </div>
+          <label class="btn btn-secondary btn-sm" for="modalCvInput">📎 Choose CV File</label>
+          <input type="file" id="modalCvInput" accept=".txt,.pdf,.doc,.docx" class="hidden" />
+        </div>
+
+        <div>
+          <label for="profResumeText">Resume Summary / Extracted CV Text (used for instant % skill matching)</label>
+          <textarea id="profResumeText" rows="4" placeholder="Paste your resume summary, clinical internship, or project highlights for accurate 75% / 85% matching..."></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="sendTestAlertBtn" class="btn btn-secondary">🔔 Send Test Match Alert</button>
+          <button type="submit" class="btn btn-primary">💾 Save Profile &amp; Re-Score Jobs</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Full Job Details & Provenance Modal -->
+  <div id="jobDetailModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="detailJobTitle">
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <div>
+          <span id="detailSourceBadge" class="source-chip">Source</span>
+          <h3 id="detailJobTitle">Job Title</h3>
+          <p id="detailCompanyLoc" class="muted-sm">Company &bull; Location</p>
+        </div>
+        <button id="closeDetailModalBtn" class="close-btn" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="detail-body">
+        <div class="detail-meta-grid">
+          <div class="detail-box">
+            <span>Posted Date</span>
+            <strong id="detailPostedDate">-</strong>
+          </div>
+          <div class="detail-box">
+            <span>Experience Track</span>
+            <strong id="detailExpTrack">-</strong>
+          </div>
+          <div class="detail-box">
+            <span>Compensation</span>
+            <strong id="detailSalary">-</strong>
+          </div>
+          <div class="detail-box">
+            <span>Resume Match Score</span>
+            <strong id="detailMatchScore">-</strong>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h4>🌐 Source Provenance (Where This Job Was Posted)</h4>
+          <p id="detailProvenanceText" class="muted-sm"></p>
+          <a id="detailOriginalLink" href="#" target="_blank" rel="noopener noreferrer" class="apply-link">Open Original Job Posting &nearr;</a>
+        </div>
+
+        <div class="detail-section">
+          <h4>📋 Complete Job Description &amp; Responsibilities</h4>
+          <p id="detailDescription"></p>
+        </div>
+
+        <div class="detail-section">
+          <h4>🛠️ Required Qualifications &amp; Skills</h4>
+          <ul id="detailRequirementsList" class="req-list"></ul>
+        </div>
+
+        <div class="detail-section">
+          <h4>📊 Resume Match Breakdown</h4>
+          <p id="detailMatchBreakdown" class="muted-sm"></p>
+        </div>
+
+        <div class="application-tracker-box">
+          <h4>✅ Application &amp; Employer Response Tracker</h4>
+          <div class="tracker-controls">
+            <select id="detailAppStatus">
+              <option value="NOT_APPLIED">Not Applied Yet</option>
+              <option value="APPLIED">Applied</option>
+              <option value="INTERVIEW">Response Received: Interview Scheduled</option>
+              <option value="OFFER">Response Received: Offer</option>
+              <option value="REJECTED">Response Received: Closed</option>
+            </select>
+            <input type="text" id="detailEmployerNote" placeholder="Employer reply notes or interview date..." />
+            <button type="button" id="saveAppStatusBtn" class="btn btn-primary btn-sm">Update Status</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
