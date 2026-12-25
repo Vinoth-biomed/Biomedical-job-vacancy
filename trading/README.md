@@ -29,3 +29,18 @@ A separate trading research workspace isolated under `trading/` in the Biomedica
 The app is intended to be served from the repository's GitHub Pages path `/trading/` once Pages deployment is configured and verified.
 
 This is a research prototype, not investment advice, and it does not place broker orders or guarantee profits.
+
+
+## Authentication and cloud sync (implemented)
+- Email/password sign-up and sign-in are provided by Supabase Auth.
+- The browser uses the project's public publishable key only; no service-role secret is shipped.
+- A private `tradeai_user_state` row stores the signed-in user's browser paper-trade journal, watchlist and alert rules as JSON.
+- Row Level Security restricts each state row to its owning authenticated user.
+- State changes are synced to Supabase; a successful login restores the user's saved state on another browser.
+- Email confirmation may be required depending on the project's Supabase Auth settings.
+
+## Still not live / not production-certified
+- Intraday and options quote streams, real-time candles, exchange top-20 movers and five-minute forecasts require a licensed, authenticated data provider. No live price or accuracy percentage is fabricated.
+- The current scanner/backtest uses uploaded historical CSV data only.
+- Paper trading is a manual simulation journal, not a broker-connected order simulator.
+- Security review, browser/device testing, deployment verification and end-to-end acceptance tests remain required before production use.
