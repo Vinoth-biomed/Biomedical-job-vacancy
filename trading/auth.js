@@ -63,7 +63,8 @@
     const {data,error}=await client.from('tradeai_user_state').select('payload').eq('user_id',user.id).maybeSingle();
     if(error) { message('Cloud data could not be loaded: '+error.message,true); return; }
     if(data?.payload) { syncing=true; originalSet.call(localStorage,STORE,JSON.stringify(data.payload)); syncing=false; }
-    else await scheduleSave();
+    else { syncing=true; originalSet.call(localStorage,STORE,JSON.stringify({trades:[],alerts:[],watchlist:['RELIANCE','HDFCBANK','TCS']})); syncing=false; await scheduleSave(); }
+    if (typeof window.render === 'function') window.render('Overview');
     const email=document.querySelector('.profile small'); if(email) email.textContent=user.email||'Secure account';
     message('Signed in · Cloud sync active');
   }
