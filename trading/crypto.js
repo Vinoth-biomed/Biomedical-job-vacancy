@@ -109,8 +109,6 @@
   }
   const baseRender=render;
   render=function(page){if(page==='Crypto'){start();heading.textContent='Crypto 24/7';document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page==='Crypto'));}else{active=false;disconnect();baseRender(page);}};
-  const nav=document.querySelector('#nav');
-  if(nav){const b=nav.querySelector('[data-page="Crypto"]');if(b)b.addEventListener('click',()=>render('Crypto'));}
   const prior=render;
   render=function(page){prior(page);if(page==='Overview'){active=false;disconnect();}};
 })();
