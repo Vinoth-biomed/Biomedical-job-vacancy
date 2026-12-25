@@ -79,3 +79,30 @@ root.querySelectorAll('[data-delete-alert]').forEach(b=>b.onclick=()=>{const s=l
 }
 nav.forEach(n=>n.onclick=()=>render(n.dataset.page));const search=document.querySelector('#search');if(search)search.addEventListener('keydown',e=>{if(e.key==='Enter'){render('Stocks');const f=root.querySelector('#stock-symbol');f.value=search.value}});
 render('Overview');
+
+// Optional unauthenticated index snapshot feed. This is unofficial and may be delayed/unavailable.
+const MARKET_API = 'https://biomed-tradeai-market-feed.onrender.com';
+async function refreshIndexSnapshots(){
+  const status=document.querySelector('.market-status');
+  if(status){const b=status.querySelector('b'),s=status.querySelector('small');if(b)b.textContent='Checking data feed…';if(s)s.textContent='Unofficial 1-minute snapshots';}
+  const names=['NIFTY','SENSEX','BANKNIFTY'];
+  const results=await Promise.all(names.map(async name=>{
+    try{const r=await fetch(MARKET_API+'/api/market/candles?symbol='+name,{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'No data');return [name,d];}
+    catch(e){return [name,null];}
+  }));
+  let good=0;
+  for(const [name,data] of results){
+    const last=data?.candles?.at(-1),price=last?.close??data?.marketPrice;
+    document.querySelectorAll('[data-market="'+name+'"]').forEach(el=>{
+      const strong=el.querySelector('strong'),small=el.querySelector('small');
+      if(strong)strong.textContent=Number.isFinite(price)?'₹'+Number(price).toLocaleString('en-IN',{maximumFractionDigits:2}):'—';
+      if(small)small.textContent=data?(data.dataMode+' · '+data.candles.length+' candles'):'Feed unavailable';
+    });
+    if(data)good++;
+  }
+  if(status){const b=status.querySelector('b'),s=status.querySelector('small');if(b)b.textContent=good?'Snapshot feed responding':'Feed unavailable';if(s)s.textContent=good+' / 3 indices · unofficial source';}
+  const note=document.querySelector('.notice span');
+  if(note)note.textContent=good?'Unofficial index snapshots loaded where available. Delays and gaps are possible; not an exchange-authorized real-time feed.':'No verified market snapshot available. Prices and signals remain blank.';
+}
+refreshIndexSnapshots();
+setInterval(refreshIndexSnapshots,60000);
