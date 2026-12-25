@@ -48,7 +48,6 @@ run.onclick=async()=>{
  }catch(e){status.textContent='Analysis could not run: '+e.message;chart.innerHTML='';results.innerHTML=''}
 };
 }
-function wire(page){
 root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>render(b.dataset.go));
 root.querySelectorAll('[data-market]').forEach(b=>b.onclick=()=>{render('Market Analysis');const sel=root.querySelector('#ma-symbol');if(sel)sel.value=b.dataset.market;});
 if(page==='Intraday'){
