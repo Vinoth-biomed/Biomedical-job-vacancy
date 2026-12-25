@@ -106,3 +106,103 @@ async function refreshIndexSnapshots(){
 }
 refreshIndexSnapshots();
 setInterval(refreshIndexSnapshots,60000);
+
+
+// BioMed TradeAI compact market terminal (UI only; signals require validated data).
+(function(){
+ const API='https://biomed-tradeai-market-feed.onrender.com';
+ const symbols=['SENSEX','NIFTY','BANKNIFTY'];
+ const constituents=['RELIANCE','HDFCBANK','ICICIBANK','INFY','TCS','BHARTIARTL','ITC','LT','AXISBANK','SBIN'];
+ const movers=['Market feed required to rank gainers','Market feed required to rank losers'];
+ let active='SENSEX',kind='Index',timer=null;
+ const fmt=v=>'₹'+Number(v).toLocaleString('en-IN',{maximumFractionDigits:2});
+ const el=(id)=>document.getElementById(id);
+ function terminal(){return `
+ <section class="terminal">
+  <div class="terminal-head"><div><p class="eyebrow">INDIAN MARKET · LIVE DATA STATUS</p><h2>Market Terminal</h2></div><span id="terminal-status" class="feed-pill">Checking feed…</span></div>
+  <div class="terminal-indices">
+   ${symbols.map(s=>`<button class="index-chip ${s===active?'on':''}" data-indexpick="${s}"><small>${s}</small><b id="price-${s}">—</b><span id="change-${s}">Waiting for feed</span></button>`).join('')}
+  </div>
+  <div class="terminal-grid">
+   <section class="terminal-card watch-card">
+    <div class="terminal-card-head"><div><small>TOP 10 · ${active}</small><h3>Stocks to watch</h3></div><div class="mini-tabs"><button class="on" data-list="constituents">Constituents</button><button data-list="movers">Top movers</button></div></div>
+    <div id="terminal-watch">${constituents.map((s,i)=>`<button class="watch-row" data-stockpick="${s}"><span class="rank">${String(i+1).padStart(2,'0')}</span><b>${s}</b><span class="watch-price">—</span><small>Quote unavailable</small></button>`).join('')}</div>
+    <p class="data-foot">Constituent names are a watchlist, not a live ranking. Stock quotes and gainers/losers require an authorized stock feed.</p>
+   </section>
+   <section class="terminal-card chart-card">
+    <div class="terminal-card-head"><div><small id="instrument-label">SENSEX · INDEX</small><h3 id="instrument-price">—</h3></div><span id="instrument-time" class="feed-pill">No candle data</span></div>
+    <div class="instrument-tabs"><button class="on" data-instrument="Index">Index</button><button data-instrument="CALL">CALL</button><button data-instrument="PUT">PUT</button></div>
+    <div id="chart-meta" class="chart-meta">One-minute candles · full session when provider supplies them</div>
+    <div id="terminal-chart" class="terminal-chart"><div class="chart-empty">Waiting for verified one-minute candles…</div></div>
+    <div class="chart-legend"><span><i class="up-dot"></i> Up</span><span><i class="down-dot"></i> Down</span><span>IST session · 09:15–15:30</span></div>
+   </section>
+  </div>
+  <section class="terminal-card forecast-card">
+   <div class="terminal-card-head"><div><small>NEXT 5 MINUTES</small><h3 id="forecast-title">WAIT · Data required</h3></div><span class="feed-pill">Research only</span></div>
+   <div id="forecast-range" class="forecast-range">No validated forecast yet</div>
+   <div class="trade-plans">
+    <div class="plan-box buy-plan"><small>BUY PLAN</small><b id="buy-entry">—</b><span>Entry</span><b id="buy-sl">—</b><span>Stop loss</span><b id="buy-target">—</b><span>Target</span></div>
+    <div class="plan-box sell-plan"><small>SELL PLAN</small><b id="sell-entry">—</b><span>Entry</span><b id="sell-sl">—</b><span>Stop loss</span><b id="sell-target">—</b><span>Target</span></div>
+   </div>
+   <p class="data-foot">No statistically validated five-minute prediction model is connected yet. The screen will show WAIT rather than inventing a probability or trade setup. CALL/PUT premiums also need a licensed options-chain source.</p>
+  </section>
+ </section>`;
+ }
+ async function loadIndex(name){
+  active=name;
+  document.querySelectorAll('[data-indexpick]').forEach(b=>b.classList.toggle('on',b.dataset.indexpick===name));
+  const chart=el('terminal-chart'); if(chart) chart.innerHTML='<div class="chart-empty">Loading verified candles…</div>';
+  try{
+   const r=await fetch(API+'/api/market/candles?symbol='+encodeURIComponent(name),{cache:'no-store'});
+   const d=await r.json(); if(!r.ok||!d.ok) throw new Error(d.error||'Feed unavailable');
+   const cs=(d.candles||[]).filter(x=>[x.open,x.high,x.low,x.close].every(Number.isFinite));
+   if(!cs.length) throw new Error('Provider returned no valid candles');
+   const last=cs[cs.length-1],prev=cs.length>1?cs[cs.length-2].close:last.open;
+   el('price-'+name).textContent=fmt(last.close);
+   el('change-'+name).textContent=(last.close>=prev?'+':'')+((last.close-prev)/prev*100).toFixed(2)+'% · last candle';
+   el('instrument-price').textContent=fmt(last.close);
+   el('instrument-label').textContent=name+' · INDEX';
+   el('instrument-time').textContent=new Date(last.time*1000).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});
+   el('chart-meta').textContent=cs.length+' one-minute candles · '+d.dataMode;
+   drawCandles(cs);
+   el('terminal-status').textContent='Feed responding · unofficial';
+   el('forecast-title').textContent='WAIT · Forecast not validated';
+   el('forecast-range').textContent='Last price '+fmt(last.close)+' · No BUY/SELL signal issued';
+  }catch(err){
+   if(el('terminal-status'))el('terminal-status').textContent='Feed unavailable';
+   if(el('instrument-price'))el('instrument-price').textContent='—';
+   if(el('instrument-time'))el('instrument-time').textContent='No data';
+   if(el('terminal-chart'))el('terminal-chart').innerHTML='<div class="chart-empty">'+err.message+'</div>';
+   if(el('forecast-title'))el('forecast-title').textContent='WAIT · No verified candles';
+   if(el('forecast-range'))el('forecast-range').textContent='No price range can be calculated';
+  }
+ }
+ function drawCandles(cs){
+  const w=900,h=300,p=26,lo=Math.min(...cs.map(x=>x.low)),hi=Math.max(...cs.map(x=>x.high)),span=hi-lo||1,step=(w-2*p)/cs.length;
+  const y=v=>h-p-(v-lo)/span*(h-2*p);
+  const bars=cs.map((c,i)=>{const x=p+i*step+step/2,col=c.close>=c.open?'#26d9a0':'#ff657d';return '<line x1="'+x+'" x2="'+x+'" y1="'+y(c.high)+'" y2="'+y(c.low)+'" stroke="'+col+'" stroke-width="1.3"/><rect x="'+(x-Math.max(1,step*.28))+'" y="'+Math.min(y(c.open),y(c.close))+'" width="'+Math.max(2,step*.56)+'" height="'+Math.max(1,Math.abs(y(c.open)-y(c.close)))+'" fill="'+col+'"/>'}).join('');
+  el('terminal-chart').innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="One-minute candlestick chart"><g stroke="#34234f">'+[.25,.5,.75].map(q=>'<line x1="'+p+'" x2="'+(w-p)+'" y1="'+(h-p-q*(h-2*p))+'" y2="'+(h-p-q*(h-2*p))+'"/>').join('')+'</g>'+bars+'</svg>';
+ }
+ function bindTerminal(){
+  document.querySelectorAll('[data-indexpick]').forEach(b=>b.onclick=()=>loadIndex(b.dataset.indexpick));
+  document.querySelectorAll('[data-instrument]').forEach(b=>b.onclick=()=>{
+   document.querySelectorAll('[data-instrument]').forEach(x=>x.classList.toggle('on',x===b));
+   const t=b.dataset.instrument;
+   if(t==='Index'){loadIndex(active);return}
+   el('instrument-label').textContent=active+' '+t+' · OPTION';
+   el('instrument-price').textContent='—';
+   el('instrument-time').textContent='Options feed required';
+   el('terminal-chart').innerHTML='<div class="chart-empty">Live '+t+' premium and one-minute option candles need an authorized options-chain provider.</div>';
+   el('chart-meta').textContent='No option premium is fabricated';
+  });
+  document.querySelectorAll('[data-list]').forEach(b=>b.onclick=()=>{
+   document.querySelectorAll('[data-list]').forEach(x=>x.classList.toggle('on',x===b));
+   el('terminal-watch').innerHTML=b.dataset.list==='constituents'
+    ? constituents.map((s,i)=>'<button class="watch-row"><span class="rank">'+String(i+1).padStart(2,'0')+'</span><b>'+s+'</b><span class="watch-price">—</span><small>Quote unavailable</small></button>').join('')
+    : '<div class="chart-empty">Top gainers and losers will appear when a verified stock-market feed is connected.</div>';
+  });
+ }
+ const oldRender=render;
+ render=function(page){oldRender(page);if(page==='Overview'){root.innerHTML=terminal();bindTerminal();loadIndex(active);if(timer)clearInterval(timer);timer=setInterval(()=>loadIndex(active),60000)}else if(timer){clearInterval(timer);timer=null}};
+ render('Overview');
+})();
